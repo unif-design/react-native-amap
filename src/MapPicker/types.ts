@@ -80,6 +80,8 @@ export interface MapPickerSearchInput {
 }
 export interface MapPickerSearchOptions {
   debounceMs: number;
+  /** 点击搜索入口时判断场景是否就绪；不影响已进入后的输入和退出。 */
+  canEnter?(): boolean;
   query(
     input: Readonly<MapPickerSearchInput>,
     options: PlaceQueryOptions,

@@ -8,10 +8,3 @@ export const MAP_PLACE_CATEGORIES = {
   hotel: { prefixes: ['10'], label: '酒店', color: 'success' },
   bank: { prefixes: ['16'], label: '银行', color: 'info' },
 } as const;
-export const MAP_SELECTION_SOURCE_LABELS = {
-  map: '地图选点',
-  search: 'POI选点',
-  original: '原选位置',
-  location: '默认选点',
-  poi: 'POI选点',
-} as const;

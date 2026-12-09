@@ -24,29 +24,36 @@ export function MapPickerRow({
   const colors = useColors();
   const content = (
     <>
-      <View style={styles.rowIcon}>{icon}</View>
+      {icon ? <View style={styles.rowIcon}>{icon}</View> : null}
       <View style={styles.body}>
-        <View style={styles.titleRow}>
-          <Text
-            style={[styles.title, summary && styles.summaryTitle]}
-            numberOfLines={1}
-          >
-            {title}
-          </Text>
-          {titleExtra}
-        </View>
-        <View style={styles.descriptionRow}>
-          {descriptionExtra}
-          {distance ? (
-            <>
-              <Text style={styles.distance}>{distance}</Text>
-              <Text style={styles.address}>·</Text>
-            </>
-          ) : null}
-          <Text style={styles.address} numberOfLines={1}>
-            {address}
-          </Text>
-        </View>
+        {title || titleExtra ? (
+          <View style={styles.titleRow}>
+            <Text
+              style={[styles.title, summary && styles.summaryTitle]}
+              numberOfLines={summary ? undefined : 1}
+            >
+              {title}
+            </Text>
+            {titleExtra}
+          </View>
+        ) : null}
+        {address || distance || descriptionExtra ? (
+          <View style={styles.descriptionRow}>
+            {descriptionExtra}
+            {distance ? (
+              <>
+                <Text style={styles.distance}>{distance}</Text>
+                {address ? <Text style={styles.address}>·</Text> : null}
+              </>
+            ) : null}
+            <Text
+              style={styles.address}
+              numberOfLines={summary ? undefined : 1}
+            >
+              {address}
+            </Text>
+          </View>
+        ) : null}
       </View>
     </>
   );

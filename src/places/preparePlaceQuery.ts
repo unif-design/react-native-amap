@@ -22,6 +22,7 @@ export function snapshotPlaceInput(value: unknown): PlaceInputRecord {
     pageSize: source.pageSize,
     keyword: source.keyword,
     city: source.city,
+    cityLimit: source.cityLimit,
     radiusMeters: source.radiusMeters,
     includeExtensions: source.includeExtensions,
     center:

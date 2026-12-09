@@ -15,6 +15,7 @@ export interface SearchAroundInput extends PlacePageInput {
 export interface SearchByKeywordInput extends PlacePageInput {
   keyword: string;
   city?: string;
+  cityLimit?: boolean;
   categories?: readonly string[];
   center?: LocationCoordinates;
   sortByDistance?: boolean;
@@ -28,6 +29,7 @@ export interface ReverseGeocodeInput {
 
 export interface PlaceQueryOptions {
   signal?: AbortSignal;
+  premium?: boolean;
 }
 
 export interface PlaceBusinessDetails {

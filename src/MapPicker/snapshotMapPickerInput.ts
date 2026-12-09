@@ -216,7 +216,7 @@ export function snapshotConfig(value: MapPickerConfig): MapPickerConfig {
     }
   }
   if (value.search) {
-    for (const key of ['onClear', 'onExit'] as const) {
+    for (const key of ['canEnter', 'onClear', 'onExit'] as const) {
       if (
         value.search[key] !== undefined &&
         typeof value.search[key] !== 'function'

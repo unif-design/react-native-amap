@@ -146,10 +146,10 @@ test('地点行恢复分类色、星级及距离格式，选择仍交付原始�
   expect(
     page.getByRole('button', { name: /餐厅/, selected: true }),
   ).toBeTruthy();
-  expect(page.getAllByText('POI选点')).toHaveLength(1);
+  expect(page.queryByText('POI选点')).toBeNull();
 });
 
-test('原选择仅在上方摘要保留来源标签', async () => {
+test('原选择的摘要显示名称和地址并允许换行', async () => {
   const ref = createRef<MapPickerControls>();
   const selection = {
     coordinates: { latitude: 30, longitude: 120 },
@@ -169,10 +169,15 @@ test('原选择仅在上方摘要保留来源标签', async () => {
     }));
   });
 
-  expect(page.getAllByText('原选位置')).toHaveLength(1);
+  expect(page.queryByText('原选位置')).toBeNull();
+  for (const text of ['初始地点', '初始地址']) {
+    expect(
+      page.getAllByText(text).map((node) => node.props.numberOfLines),
+    ).toEqual([undefined, 1]);
+  }
 });
 
-test('搜索候选退出后在摘要保留搜索来源且恢复原候选顺序', async () => {
+test('搜索候选退出后在摘要保留选中的地点并恢复原候选顺序', async () => {
   const ref = createRef<MapPickerControls>();
   const page = await render(
     <ThemeProvider>
@@ -225,7 +230,8 @@ test('搜索候选退出后在摘要保留搜索来源且恢复原候选顺序',
   await userEvent.setup().press(page.getByRole('button', { name: '关闭搜索' }));
 
   expect(page.queryByPlaceholderText('搜索地点')).toBeNull();
-  expect(page.getByText('POI选点')).toBeTruthy();
+  expect(page.getByText('搜索地点')).toBeTruthy();
+  expect(page.queryByText('POI选点')).toBeNull();
   expect(
     page
       .getAllByRole('button')
@@ -234,7 +240,7 @@ test('搜索候选退出后在摘要保留搜索来源且恢复原候选顺序',
   ).toEqual(['候选甲，商超', '候选乙，商超']);
 });
 
-test('坐标选点摘要显示真实地址与地图来源且结果不伪造地点', async () => {
+test('坐标选点摘要显示真实地址，完成后交付坐标', async () => {
   const ref = createRef<MapPickerControls>();
   const onResult = jest.fn();
   const page = await render(
@@ -257,7 +263,7 @@ test('坐标选点摘要显示真实地址与地图来源且结果不伪造地�
   });
 
   expect(page.getByText('测试地址')).toBeTruthy();
-  expect(page.getByText('地图选点')).toBeTruthy();
+  expect(page.queryByText('地图选点')).toBeNull();
   await userEvent.setup().press(page.getByRole('button', { name: '完成' }));
   await act(async () => {});
   expect(onResult).toHaveBeenCalledWith({
@@ -285,7 +291,7 @@ test('同坐标改选未交展示资料时清除旧地址和来源', async () =>
     );
   });
   expect(page.getByText('旧地址')).toBeTruthy();
-  expect(page.getByText('地图选点')).toBeTruthy();
+  expect(page.queryByText('地图选点')).toBeNull();
 
   await act(() => {
     setSelection({ coordinates: { latitude: 30, longitude: 120 } });
@@ -472,4 +478,24 @@ test('搜索聚焦收起当前摘要，等待查询显示骨架，结果显示�
   expect(page.getByText('预选售点')).toBeTruthy();
   expect(page.getByRole('button', { name: /附近商店/ })).toBeTruthy();
   expect(query).toHaveBeenCalledTimes(1);
+});
+
+test('点击搜索入口按当时的就绪状态决定是否进入，进入后仍能退出', async () => {
+  let ready = false;
+  const page = await render(
+    <ThemeProvider>
+      <MapPicker
+        search={{ debounceMs: 0, canEnter: () => ready, query: jest.fn() }}
+        onResult={jest.fn()}
+      />
+    </ThemeProvider>,
+  );
+  await fireEvent.press(page.getByRole('button', { name: '搜索地点' }));
+  expect(page.queryByPlaceholderText('搜索地点')).toBeNull();
+  ready = true;
+  await fireEvent.press(page.getByRole('button', { name: '搜索地点' }));
+  expect(page.getByPlaceholderText('搜索地点')).toBeTruthy();
+  ready = false;
+  await fireEvent.press(page.getByRole('button', { name: '关闭搜索' }));
+  expect(page.queryByPlaceholderText('搜索地点')).toBeNull();
 });

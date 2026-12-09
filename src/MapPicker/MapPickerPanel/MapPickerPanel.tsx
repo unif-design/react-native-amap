@@ -18,7 +18,6 @@ import { useStore } from 'zustand';
 import { MAP_PICKER_UNSELECTED_TITLE } from '../constants';
 import { MapPickerCandidate } from '../MapPickerCandidate/MapPickerCandidate';
 import { selectableCoordinates } from '../placePresentation';
-import { MapPickerGlyph } from '../MapPickerGlyph/MapPickerGlyph';
 import { MapPickerSkeleton } from './MapPickerSkeleton';
 import { MapPickerLocationSettings } from '../MapPickerLocationSettings';
 import { getAmapHost } from '../../host';
@@ -37,6 +36,8 @@ export function MapPickerPanel({ session }: MapPickerContentProps) {
   const insets = useSafeAreaInsets();
   const { config, controls } = session;
   const visible = config.panel?.visible !== false;
+  const unselectedTitle =
+    config.panel?.unselectedTitle ?? MAP_PICKER_UNSELECTED_TITLE;
   const lane = state[state.candidateSource];
   const items =
     lane.result?.status === 'success' ? lane.result.data.items : undefined;
@@ -92,17 +93,10 @@ export function MapPickerPanel({ session }: MapPickerContentProps) {
                   presentation={state.selectionPresentation}
                   summary
                 />
-              ) : visible && !loading ? (
+              ) : visible && !loading && unselectedTitle ? (
                 <View style={styles.summary}>
-                  <View style={styles.summaryIcon}>
-                    <MapPickerGlyph name="selection" color={colors.primary} />
-                  </View>
-                  <Text
-                    style={[styles.title, styles.summaryBody]}
-                    numberOfLines={1}
-                  >
-                    {config.panel?.unselectedTitle ??
-                      MAP_PICKER_UNSELECTED_TITLE}
+                  <Text style={[styles.title, styles.summaryBody]}>
+                    {unselectedTitle}
                   </Text>
                 </View>
               ) : null}
@@ -122,6 +116,13 @@ export function MapPickerPanel({ session }: MapPickerContentProps) {
                   searchRef.current?.blur();
                   controls.exitSearch();
                 } else {
+                  if (
+                    state.initialLocationPending ||
+                    state.relocateBusy ||
+                    loading ||
+                    config.search?.canEnter?.() === false
+                  )
+                    return;
                   session.enterSearch();
                 }
               }}
