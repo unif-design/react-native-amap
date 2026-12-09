@@ -19,15 +19,17 @@ sidebar_position: 2
 | `initialCameraPosition`                             | SDK 初始视野，独立于查询中心、选择和范围圈                                |
 | `initialLocationRequest`                            | 显式配置后执行一次定位；`includeAddress` 必须给定                         |
 | `initialQueryCenter`                                | 初始查询中心；缺省时仅采用本轮请求的初始定位                              |
-| `initialSelection` / `initialSelectionPresentation` | 原有选择及仅用于展示的标题、地址、来源                                    |
+| `initialSelection` / `initialSelectionPresentation` | 原有选择及其展示资料，摘要中的名称和地址可换行                                    |
 | `selectInitialLocation`                             | 默认启用；已有初始定位可成为待选，不另发定位                              |
 | `initialDisplay`                                    | 拖动/缩放开关、位置图层和独立 `circle`                                    |
-| `search`                                            | 明确 `debounceMs` 与查询函数；可用 `onClear` / `onExit` 组合恢复          |
+| `search`                                            | `debounceMs`、查询函数、入口判断 `canEnter` 和 `onClear` / `onExit`          |
 | `panel`                                             | `visible`、`unselectedTitle`、`renderAdditionalOptions`                   |
 | `beforeConfirm`                                     | 同步或异步返回 `{ canConfirm: true }` 或 `{ canConfirm: false, message }` |
 | `getConfirmationOptions`                            | 直接使用 Design `ConfirmOptions`，取消确认保留选点窗口                    |
 | `showCompleteButton`                                | 控制完成按钮；不改变选择或业务校验                                        |
 | `onReady` / `onInitialLocationResult`               | 地图可操作与初始观测分别交接                                              |
+
+初始定位或当前候选查询加载期间，搜索入口等待就绪。点击时可通过 `search.canEnter()` 检查场景条件，返回 `false` 时停在选点页。
 
 事件还包括 SDK 的 `onLoad / onCameraMove / onCameraIdle / onMapPress / onUserDragStart`，以及 `onUserDragEnd(center, controls)`、`onRequestRelocate(controls)`、`onSelectionChange(selection)`。移动视野不等于用户拖图；业务查询只由显式组合触发。
 
@@ -62,11 +64,11 @@ startLocationUpdates(
 | 操作                               | 必需输入                                                             |
 | ---------------------------------- | -------------------------------------------------------------------- |
 | `searchAround(input, options?)`    | `center`、`radiusMeters`、`keyword`、`page`、`pageSize`              |
-| `searchByKeyword(input, options?)` | `keyword`、`page`、`pageSize`，可给 `center / sortByDistance / city` |
+| `searchByKeyword(input, options?)` | `keyword`、`page`、`pageSize`，可给 `center / sortByDistance / city / cityLimit` |
 | `getPoiById(id, options?)`         | 地点 ID                                                              |
 | `reverseGeocode(input, options?)`  | `location`、`radiusMeters`、`includeExtensions`                      |
 
-`keyword` 必须是字符串，可传空字符串；可选 `categories` 用于类别筛选。`options.signal` 取消当前等待。每次只发一个请求，不定位、不自动翻页、不补查或缓存。page 是 1–100 的整数，pageSize 是 1–25；周边半径 0–50000 米，逆地理半径 0–3000 米。坐标系只接受 GCJ02 或省略，不转换 WGS84；距离排序必须显式给有效中心。
+`keyword` 必须是字符串，可传空字符串；可选 `categories` 用于类别筛选。`options.signal` 取消当前等待。周边、关键词和 ID 查询可传 `options.premium: true` 使用高级 POI。限定关键词搜索城市时一起传入 `city` 和 `cityLimit: true`。这两项功能需要宿主接入对应的原生 SDK 补丁。每次只发一个请求，不定位、不自动翻页、不补查或缓存。page 是 1–100 的整数，pageSize 是 1–25；周边半径 0–50000 米，逆地理半径 0–3000 米。坐标系只接受 GCJ02 或省略，不转换 WGS84；距离排序必须显式给有效中心。
 
 `PlaceQueryResult<T>` 为 `success(data) / cancelled / failed(error)`。保留空字符串、合法零值、部分坐标、缺失列表和空记录位置；成功空对象不被推断为不存在。真实服务的零半径效果仍需单独验证。
 

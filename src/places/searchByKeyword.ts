@@ -22,13 +22,16 @@ export function searchByKeyword(
   const valid =
     validSearch(input) &&
     (input.city === undefined || typeof input.city === 'string') &&
+    (input.cityLimit === undefined || typeof input.cityLimit === 'boolean') &&
     (input.center === undefined || !!center) &&
     (input.sortByDistance === undefined ||
       typeof input.sortByDistance === 'boolean') &&
     (input.sortByDistance !== true || !!center);
   const args = omitUndefined({
+    premium: options?.premium,
     keyword: input.keyword as string,
     city: input.city as string | undefined,
+    cityLimit: input.cityLimit as boolean | undefined,
     types: categoryCondition(input),
     pageNum: input.page as number,
     pageSize: input.pageSize as number,

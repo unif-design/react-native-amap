@@ -26,6 +26,7 @@ export function searchAround(
     !!center &&
     validInteger(input.radiusMeters, 0, PLACE_QUERY_LIMITS.aroundRadiusMeters);
   const args = omitUndefined({
+    premium: options?.premium,
     center: center!,
     radius: input.radiusMeters as number,
     keyword: input.keyword as string,

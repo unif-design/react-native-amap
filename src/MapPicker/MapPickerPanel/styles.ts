@@ -26,14 +26,6 @@ export const makeStyles = (c: ColorTokens) =>
       paddingTop: space[1],
       paddingBottom: space[3],
     },
-    summaryIcon: {
-      width: 34,
-      height: 34,
-      borderRadius: radius.md,
-      backgroundColor: c.primaryContainer,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     summaryBody: { flex: 1, minWidth: 0 },
     title: {
       fontSize: typography.h3,

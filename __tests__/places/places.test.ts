@@ -340,3 +340,19 @@ test('查询失败先交付原业务结果，日志错误名检查在metadata生
   expect(metadata()).toMatchObject({ fields: { errorName: 'TypeError' } });
   expect(read).toHaveBeenCalled();
 });
+
+test('转发高级 POI 与关键词城市限定，每次调用只查询一次', async () => {
+  await searchAround(around, { premium: true });
+  await searchByKeyword(
+    { ...keyword, city: '上海', cityLimit: true },
+    { premium: true },
+  );
+  await getPoiById('id', { premium: true });
+  expect(mockSdk.searchNearby.mock.calls).toEqual([
+    [expect.objectContaining({ premium: true })],
+  ]);
+  expect(mockSdk.searchPOI.mock.calls).toEqual([
+    [expect.objectContaining({ city: '上海', cityLimit: true, premium: true })],
+  ]);
+  expect(mockSdk.getPoiDetail.mock.calls).toEqual([['id', true]]);
+});
