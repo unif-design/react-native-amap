@@ -28,3 +28,11 @@ export type {
   MapPickerFailed,
   MapPickerResult,
 } from './types';
+
+export { openLocationPicker } from './openLocationPicker';
+export type {
+  LocationPickerInput,
+  LocationPickerOptions,
+  LocationPickerResult,
+  LocationPickerData,
+} from './locationPickerTypes';

@@ -1,3 +1,9 @@
+import type { ReverseGeocodeData } from '../geocoding';
+import type {
+  PlaceReadView,
+  PlaceQueryError,
+  PlaceQueryOptions,
+} from '../places';
 import type { LatLng, ReGeocode } from 'expo-gaode-map';
 import type { ADDRESS_FIELDS } from './constants';
 
@@ -97,3 +103,24 @@ export interface LocationUpdatesSubscribed {
 
 export type StartLocationUpdatesResult =
   LocationUpdatesSubscribed | LocationCancelled | LocationFailed;
+
+export interface LocatedPlace extends LocationObservation {
+  geocode?: ReverseGeocodeData;
+  poi?: PlaceReadView;
+}
+export interface LocateWithAddressInput {
+  reverseRadiusMeters: number;
+  aroundRadiusMeters: number;
+  page: number;
+  pageSize: number;
+}
+export interface LocateWithAddressOptions
+  extends LocationCallOptions, PlaceQueryOptions {}
+export type LocateWithAddressResult =
+  | { status: 'success'; location: LocatedPlace }
+  | { status: 'cancelled'; stage: 'location' | 'places' }
+  | {
+      status: 'failed';
+      stage: 'location' | 'places';
+      error: LocationError | PlaceQueryError;
+    };

@@ -1,3 +1,4 @@
+import { queryWithPremium } from './queryWithPremium';
 import { executePlaceQuery } from './executePlaceQuery';
 import { PLACE_QUERY_LIMITS } from './constants';
 import {
@@ -15,7 +16,7 @@ import type {
   PlaceQueryOptions,
   PlaceQueryResult,
 } from './types';
-export function searchAround(
+function searchAroundOnce(
   value: SearchAroundInput,
   options?: PlaceQueryOptions,
 ): Promise<PlaceQueryResult<PlaceSearchPage>> {
@@ -39,6 +40,19 @@ export function searchAround(
     valid,
     (sdk) => sdk.searchNearby(args),
     convertPlacePage,
+    options,
+  );
+}
+
+export function searchAround(
+  value: SearchAroundInput,
+  options?: PlaceQueryOptions,
+): Promise<PlaceQueryResult<PlaceSearchPage>> {
+  return queryWithPremium(
+    'searchAround',
+    () => value.keyword,
+    (callOptions) => searchAroundOnce(value, callOptions),
+    (data) => !data.items?.length,
     options,
   );
 }

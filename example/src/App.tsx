@@ -7,13 +7,12 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Button, ThemeProvider } from '@unif/react-native-design';
 import {
   configureAmapHost,
-  getCurrentLocation,
+  locate,
+  locateWithAddress,
   initializeGaode,
   MapPickerHost,
   openAmap,
-  openMapPicker,
-  searchAround,
-  searchByKeyword,
+  openLocationPicker,
 } from '@unif/react-native-amap';
 import * as keyboard from './host/keyboard';
 import { getPermissionAccess } from './host/permissions';
@@ -25,7 +24,6 @@ configureAmapHost({
   canOpenExternalUrl,
   openExternalUrl,
 });
-const center = { latitude: 30.2741, longitude: 120.1551 };
 
 function Example() {
   const [accepted, setAccepted] = useState(false);
@@ -72,38 +70,24 @@ function Example() {
               label="打开地图选点"
               onPress={() => {
                 show(() =>
-                  openMapPicker({
-                    initialCameraPosition: { target: center, zoom: 16 },
-                    initialQueryCenter: center,
-                    initialLocationRequest: { includeAddress: false },
-                    onReady: (controls) => {
-                      controls.loadCandidates((options) =>
-                        searchAround(
-                          {
-                            center,
-                            radiusMeters: 500,
-                            keyword: '',
-                            page: 1,
-                            pageSize: 20,
-                          },
-                          options,
-                        ),
-                      );
+                  openLocationPicker({
+                    requireLocation: false,
+                    reverseRadiusMeters: 1000,
+                    circleStrokeWidth: 1.5,
+                    textSearchMode: 'keyword',
+                    actualRadiusMeters: 500,
+                    aroundRadiusMeters: 500,
+                    searchPage: 1,
+                    searchPageSize: 20,
+                    debounceMs: 1000,
+                    panel: { visible: true, unselectedTitle: '' },
+                    confirm: {
+                      showCompleteButton: true,
+                      modal: false,
+                      title: '确认选择',
+                      showMarker: false,
                     },
-                    search: {
-                      debounceMs: 300,
-                      query: (input, options) =>
-                        searchByKeyword(
-                          {
-                            keyword: input.keyword,
-                            center: input.queryCenter,
-                            page: 1,
-                            pageSize: 20,
-                          },
-                          options,
-                        ),
-                      onExit: (controls) => controls.restoreCandidates(),
-                    },
+                    relocate: true,
                   }),
                 );
               }}
@@ -111,7 +95,20 @@ function Example() {
             <Button
               label="取得位置（不带地址）"
               onPress={() => {
-                show(() => getCurrentLocation({ includeAddress: false }));
+                show(() => locate());
+              }}
+            />
+            <Button
+              label="定位并取得地址与首个周边 POI"
+              onPress={() => {
+                show(() =>
+                  locateWithAddress({
+                    reverseRadiusMeters: 1000,
+                    aroundRadiusMeters: 500,
+                    page: 1,
+                    pageSize: 20,
+                  }),
+                );
               }}
             />
             <Button

@@ -4,6 +4,7 @@ export type { MapPickerRowProps } from './MapPicker/MapPickerRow';
 export * from './amapLaunch';
 export * from './location';
 export * from './places';
+export * from './geocoding';
 export { initializeGaode } from './initialization';
 export { configureAmapHost } from './host';
 export type {
@@ -13,3 +14,5 @@ export type {
   AmapKeyboardHost,
   AmapKeys,
 } from './host/types';
+
+export * from './map';

@@ -22,3 +22,14 @@ export type { SetLocationIntervalResult } from './types';
 export type { LocationUpdates } from './types';
 export type { LocationUpdatesSubscribed } from './types';
 export type { StartLocationUpdatesResult } from './types';
+
+export { locate } from './locate';
+export { locateWithAddress } from './locateWithAddress';
+export type {
+  LocatedPlace,
+  LocateWithAddressInput,
+  LocateWithAddressOptions,
+  LocateWithAddressResult,
+} from './types';
+
+export { distanceMeters } from './distanceMeters';
