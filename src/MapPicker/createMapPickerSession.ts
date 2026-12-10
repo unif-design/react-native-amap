@@ -371,6 +371,20 @@ export function createMapPickerSession(
         if (!current() || operationEpoch !== epoch) return false;
         return writeSelection(next, nextPresentation, epoch);
       },
+      setCandidates(data) {
+        if (!current()) return;
+        scenarioLane.cancel();
+        if (!current()) return;
+        store.setState({
+          scenario: {
+            status: 'success',
+            result: { status: 'success', data: snapshotValue(data) },
+          },
+          ...(!store.getState().searchActive
+            ? { candidateSource: 'scenario' as const }
+            : {}),
+        });
+      },
       loadCandidates(query) {
         if (!current()) {
           return Promise.resolve({ status: 'cancelled' });

@@ -98,19 +98,12 @@ export async function openLocationPicker(
   async function loadNearby(
     controls: MapPickerControls,
     center: LocationCoordinates,
-    append = false,
   ) {
     let first: PlaceReadView | undefined;
     const result = await controls.loadCandidates(async (queryOptions) => {
       const page = await around(center, '', queryOptions);
       if (page.status === 'success' && !queryOptions.signal?.aborted) {
         first = page.data.items?.[0];
-        if (append) {
-          if (first) {
-            nearbyPlaces = [...nearbyPlaces, first];
-          }
-          return { ...page, data: { ...page.data, items: nearbyPlaces } };
-        }
         nearbyPlaces = page.data.items ?? [];
       }
       return page;
@@ -126,21 +119,33 @@ export async function openLocationPicker(
     if (!active(controls) || revision !== actionRevision) {
       return;
     }
-    const nearby = await loadNearby(
-      controls,
-      center,
-      dragGeocode !== undefined,
-    );
-    if (
-      !active(controls) ||
-      revision !== actionRevision ||
-      nearby.result.status !== 'success'
-    ) {
+    const nearby = dragGeocode
+      ? await around(center, '', { signal: controls.signal }).then(
+          (result) => ({
+            result,
+            first:
+              result.status === 'success' ? result.data.items?.[0] : undefined,
+          }),
+        )
+      : await loadNearby(controls, center);
+    if (!active(controls) || revision !== actionRevision) {
+      return;
+    }
+    if (nearby.result.status !== 'success') {
+      if (dragGeocode && nearby.result.status === 'failed') {
+        throw nearby.result.error;
+      }
       return;
     }
     const selection = placeSelection(nearby.first);
     if (!selection) {
       return;
+    }
+    if (dragGeocode && nearby.first) {
+      controls.setCandidates({
+        ...nearby.result.data,
+        items: [nearby.first, ...nearbyPlaces],
+      });
     }
     // 拖图复用中心坐标的逆地理，定位默认选点按周边首笔坐标查询。
     let geocode = dragGeocode;
