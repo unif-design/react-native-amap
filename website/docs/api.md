@@ -60,7 +60,7 @@ sidebar_position: 2
 
 `MapPickerControls` 提供 SDK 相机操作 `setCenter / moveCamera / setZoom / getCameraPosition`，以及 `updateDisplay / setQueryCenter / setSelection / setCandidates / loadCandidates / restoreCandidates / exitSearch`。`setCandidates` 直接采用已取得的候选数据，不发起查询或显示加载骨架；`loadCandidates` 承接完整列表查询。`setSelection` 返回本次是否实际采用，`signal` 标识操作有效范围。候选与搜索各自取消，旧回调不能覆盖新选择；圈整体替换，地图实例保持。
 
-`MapPickerRow(props)` 供场景的附加候选行使用，同样保留选中、无障碍和点击交接；它不构造地点资料。相关类型包括 `MapPickerConfig / MapPickerProps / MapPickerControls / MapPickerResult / MapSelection / MapPickerSelectionPresentation / MapPickerRowProps` 及各输入、事件、搜索、面板与确认类型。
+`MapPickerRow(props)` 供场景的附加候选行使用，同样保留选中、无障碍和点击交接；选中状态只在右侧显示勾选，不改变行背景色。它不构造地点资料。相关类型包括 `MapPickerConfig / MapPickerProps / MapPickerControls / MapPickerResult / MapSelection / MapPickerSelectionPresentation / MapPickerRowProps` 及各输入、事件、搜索、面板与确认类型。
 
 ## 定位
 

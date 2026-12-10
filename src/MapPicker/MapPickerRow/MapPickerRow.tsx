@@ -58,13 +58,7 @@ export function MapPickerRow({
     </>
   );
   return (
-    <View
-      style={[
-        styles.row,
-        selected && styles.rowSelected,
-        summary && styles.summary,
-      ]}
-    >
+    <View style={[styles.row, summary && styles.summary]}>
       {onSelect ? (
         <Pressable
           style={styles.action}
