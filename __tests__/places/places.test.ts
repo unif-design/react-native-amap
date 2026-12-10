@@ -1,14 +1,7 @@
-import {
-  searchAround,
-  searchByKeyword,
-  getPoiById,
-  reverseGeocode,
-} from '@amap/places';
-import type {
-  SearchAroundInput,
-  SearchByKeywordInput,
-  ReverseGeocodeInput,
-} from '@amap/places';
+import type { ReverseGeocodeInput } from '@amap/geocoding';
+import { reverseGeocode } from '@amap/geocoding';
+import { searchAround, searchByKeyword, getPoiById } from '@amap/places';
+import type { SearchAroundInput, SearchByKeywordInput } from '@amap/places';
 const mockSdk = {
   ExpoGaodeMapModule: { isSDKInitialized: jest.fn(() => true) },
   searchNearby: jest.fn<Promise<unknown>, [unknown]>(),
@@ -355,4 +348,61 @@ test('转发高级 POI 与关键词城市限定，每次调用只查询一次', 
     [expect.objectContaining({ city: '上海', cityLimit: true, premium: true })],
   ]);
   expect(mockSdk.getPoiDetail.mock.calls).toEqual([['id', true]]);
+});
+
+test.each([
+  ['around', () => searchAround(around, options()), mockSdk.searchNearby],
+  ['keyword', () => searchByKeyword(keyword, options()), mockSdk.searchPOI],
+  ['detail', () => getPoiById('P', options()), mockSdk.getPoiDetail],
+] as const)(
+  '%s 普通成功空结果才查一次高级并回报结果',
+  async (_name, call, sdk) => {
+    premiumReport.mockClear();
+    sdk
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ id: 'P', pois: [{ id: 'P' }] });
+    const result = await call();
+    expect(result.status).toBe('success');
+    expect(sdk).toHaveBeenCalledTimes(2);
+    if (_name === 'detail') expect(sdk).toHaveBeenLastCalledWith('P', true);
+    else expect(sdk.mock.calls[1]?.[0]).toMatchObject({ premium: true });
+    expect(premiumReport).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'success' }),
+      undefined,
+    );
+  },
+);
+const premiumReport = jest.fn().mockResolvedValue(undefined);
+function options() {
+  return { premiumOnEmpty: true, onPremiumQuery: premiumReport };
+}
+test('普通失败不查高级；高级失败保留普通空结果并上报失败', async () => {
+  mockSdk.searchNearby.mockRejectedValueOnce(new Error('ordinary'));
+  await searchAround(around, options());
+  expect(mockSdk.searchNearby).toHaveBeenCalledTimes(1);
+  mockSdk.searchNearby
+    .mockReset()
+    .mockResolvedValueOnce({ pois: [] })
+    .mockRejectedValueOnce(new Error('premium'));
+  await expect(searchAround(around, options())).resolves.toMatchObject({
+    status: 'success',
+    data: { items: [] },
+  });
+  expect(premiumReport).toHaveBeenLastCalledWith(
+    expect.objectContaining({ status: 'failed' }),
+    undefined,
+  );
+});
+test('查询取消后不发高级请求和上报', async () => {
+  const controller = new AbortController();
+  premiumReport.mockClear();
+  mockSdk.searchNearby.mockImplementationOnce(async () => {
+    controller.abort();
+    return {};
+  });
+  await expect(
+    searchAround(around, { ...options(), signal: controller.signal }),
+  ).resolves.toEqual({ status: 'cancelled' });
+  expect(mockSdk.searchNearby).toHaveBeenCalledTimes(1);
+  expect(premiumReport).not.toHaveBeenCalled();
 });

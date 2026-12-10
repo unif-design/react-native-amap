@@ -1,3 +1,4 @@
+import { queryWithPremium } from './queryWithPremium';
 import { executePlaceQuery } from './executePlaceQuery';
 import { convertPlace } from './convertPlaces';
 import type {
@@ -5,7 +6,7 @@ import type {
   PlaceQueryOptions,
   PlaceQueryResult,
 } from './types';
-export function getPoiById(
+function getPoiByIdOnce(
   id: string,
   options?: PlaceQueryOptions,
 ): Promise<PlaceQueryResult<PlaceReadView>> {
@@ -22,6 +23,19 @@ export function getPoiById(
       return getPoiDetail(id, options.premium);
     },
     convertPlace,
+    options,
+  );
+}
+
+export function getPoiById(
+  value: string,
+  options?: PlaceQueryOptions,
+): Promise<PlaceQueryResult<PlaceReadView>> {
+  return queryWithPremium(
+    'getPoiById',
+    () => value,
+    (callOptions) => getPoiByIdOnce(value, callOptions),
+    (data) => Object.keys(data).length === 0,
     options,
   );
 }

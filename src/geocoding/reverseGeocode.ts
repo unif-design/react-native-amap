@@ -1,17 +1,13 @@
-import { executePlaceQuery } from './executePlaceQuery';
-import { PLACE_QUERY_LIMITS } from './constants';
+import { executePlaceQuery } from '../places/executePlaceQuery';
+import { PLACE_QUERY_LIMITS } from '../places/constants';
 import {
   snapshotPlaceInput,
   placeCoordinates,
   validInteger,
-} from './preparePlaceQuery';
-import { convertReverseGeocode } from './convertPlaces';
-import type {
-  ReverseGeocodeInput,
-  ReverseGeocodeData,
-  PlaceQueryOptions,
-  PlaceQueryResult,
-} from './types';
+} from '../places/preparePlaceQuery';
+import { convertReverseGeocode } from './convertGeocode';
+import type { ReverseGeocodeInput, ReverseGeocodeData } from './types';
+import type { PlaceQueryOptions, PlaceQueryResult } from '../places/types';
 export function reverseGeocode(
   value: ReverseGeocodeInput,
   options?: PlaceQueryOptions,

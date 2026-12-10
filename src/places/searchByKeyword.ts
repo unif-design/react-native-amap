@@ -1,3 +1,4 @@
+import { queryWithPremium } from './queryWithPremium';
 import { executePlaceQuery } from './executePlaceQuery';
 import {
   snapshotPlaceInput,
@@ -13,7 +14,7 @@ import type {
   PlaceQueryOptions,
   PlaceQueryResult,
 } from './types';
-export function searchByKeyword(
+function searchByKeywordOnce(
   value: SearchByKeywordInput,
   options?: PlaceQueryOptions,
 ): Promise<PlaceQueryResult<PlaceSearchPage>> {
@@ -43,6 +44,19 @@ export function searchByKeyword(
     valid,
     (sdk) => sdk.searchPOI(args),
     convertPlacePage,
+    options,
+  );
+}
+
+export function searchByKeyword(
+  value: SearchByKeywordInput,
+  options?: PlaceQueryOptions,
+): Promise<PlaceQueryResult<PlaceSearchPage>> {
+  return queryWithPremium(
+    'searchByKeyword',
+    () => value.keyword,
+    (callOptions) => searchByKeywordOnce(value, callOptions),
+    (data) => !data.items?.length,
     options,
   );
 }

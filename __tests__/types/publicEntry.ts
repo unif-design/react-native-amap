@@ -72,3 +72,23 @@ export async function consume(hostDependencies: AmapHost) {
   // @ts-expect-error includeAddress 仍是必填的按次参数。
   await getCurrentLocation({});
 }
+
+export {
+  MapView,
+  Marker,
+  Circle,
+  Polyline,
+  getRouteBounds,
+} from '@unif/react-native-amap';
+export {
+  locate,
+  locateWithAddress,
+  openLocationPicker,
+  distanceMeters,
+} from '@unif/react-native-amap';
+export type {
+  LocatedPlace,
+  LocationPickerInput,
+  LocationPickerResult,
+  PremiumPlaceQueryRecord,
+} from '@unif/react-native-amap';

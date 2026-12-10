@@ -6,6 +6,31 @@ sidebar_position: 2
 
 所有入口和类型从 `@unif/react-native-amap` 根入口导入。源码产生的 TypeScript 声明为类型依据；不支持深层内部文件导入。
 
+## 完整定位与选点流程
+
+`locate(options?)` 复用 `getCurrentLocation({ includeAddress: false }, options)`，返回库现有的 `LocationObservation`，包括实际取得的 `timestampMs / accuracyMeters / address` 等字段。
+
+`locateWithAddress({ reverseRadiusMeters, aroundRadiusMeters, page, pageSize }, options?)` 先纯定位，再按设备坐标逆地理、查询一页周边，`poi` 取周边第一笔。成功返回 `{ status: 'success', location }`：`location` 保留原生定位字段，`address` 采用逆地理行政地址，`geocode` 保存完整 `ReverseGeocodeData`，`poi` 为实际周边 `PlaceReadView`。失败或取消的 `stage` 区分 `location / places`，未补查旧定位方式。
+
+`openLocationPicker(input, options?)` 在同一个 `MapPickerHost` 上复用原有选点组件。调用方传入 `LocationPickerInput`，不再维护定位、候选和逆地理时序。原有 `MapPicker / openMapPicker` 保留为自定义组合入口。
+
+- 首次进入：纯定位，视野移到设备坐标；周边列表默认选中第一笔，按所选 POI 坐标逆地理一次。
+- 重新定位：重复首次进入流程。
+- 拖图：按拖图中心逆地理和查询周边，把首笔追加到候选并选中；完成复用该次逆地理结果。
+- 手动勾选：更新选点和视野，完成时按最终 POI 坐标逆地理。
+- 预设位置、预选 ID、限定城市、范围检查和确认弹窗依输入执行。搜索防抖由 `debounceMs` 指定；限定城市时等城市解析后才能进入搜索。
+- `unmatchedOption` 只在显式配置后显示调用方提供的名称、地址与提示；选中后沿用当前地图坐标，不发完成补全请求。
+
+成功结果为 `{ status: 'success', data: { locate, marker, unmatched? } }`。`locate` 是本轮设备观测或 `null`；`marker` 使用同一原生位置字段并携带 `poi / geocode / address`。POI 的 `id / name` 只在 `poi` 内，库不生成旧 H5 的 `poiId / poiName`。`unmatched: true` 表示明确选中了未匹配选项。
+
+`input` 的范围、分类、预选、面板、确认、重新定位开关和请求尺寸见根导出的 `LocationPickerInput`。`options` 支持取消信号以及下述高级查询策略。`requireLocation` 决定完成时是否要求实际设备观测，库不读取 H5 协议版本。
+
+## 纯地图展示
+
+原生场景从 `@unif/react-native-amap` 引入 `MapView / Marker / Polyline / Circle / getRouteBounds` 及 SDK 对应类型。这是原生 SDK 的公开转出，不增加定位、选点或 Web 替代显示。根入口的 Web 图仍不加载原生 SDK。
+
+`distanceMeters(a, b)` 只计算米制球面距离。坐标可用性和拜访准入规则仍由调用场景判断。
+
 ## MapPicker
 
 `MapPicker(props)`、`MapPickerHost({ children? })`、`openMapPicker(config, { signal }?)` 共用选点行为。组件的 `onResult` 与函数 Promise 返回 `MapPickerResult`：
@@ -19,10 +44,10 @@ sidebar_position: 2
 | `initialCameraPosition`                             | SDK 初始视野，独立于查询中心、选择和范围圈                                |
 | `initialLocationRequest`                            | 显式配置后执行一次定位；`includeAddress` 必须给定                         |
 | `initialQueryCenter`                                | 初始查询中心；缺省时仅采用本轮请求的初始定位                              |
-| `initialSelection` / `initialSelectionPresentation` | 原有选择及其展示资料，摘要中的名称和地址可换行                                    |
+| `initialSelection` / `initialSelectionPresentation` | 原有选择及其展示资料，摘要中的名称和地址可换行                            |
 | `selectInitialLocation`                             | 默认启用；已有初始定位可成为待选，不另发定位                              |
 | `initialDisplay`                                    | 拖动/缩放开关、位置图层和独立 `circle`                                    |
-| `search`                                            | `debounceMs`、查询函数、入口判断 `canEnter` 和 `onClear` / `onExit`          |
+| `search`                                            | `debounceMs`、查询函数、入口判断 `canEnter` 和 `onClear` / `onExit`       |
 | `panel`                                             | `visible`、`unselectedTitle`、`renderAdditionalOptions`                   |
 | `beforeConfirm`                                     | 同步或异步返回 `{ canConfirm: true }` 或 `{ canConfirm: false, message }` |
 | `getConfirmationOptions`                            | 直接使用 Design `ConfirmOptions`，取消确认保留选点窗口                    |
@@ -61,14 +86,14 @@ startLocationUpdates(
 
 ## 地点查询
 
-| 操作                               | 必需输入                                                             |
-| ---------------------------------- | -------------------------------------------------------------------- |
-| `searchAround(input, options?)`    | `center`、`radiusMeters`、`keyword`、`page`、`pageSize`              |
+| 操作                               | 必需输入                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| `searchAround(input, options?)`    | `center`、`radiusMeters`、`keyword`、`page`、`pageSize`                          |
 | `searchByKeyword(input, options?)` | `keyword`、`page`、`pageSize`，可给 `center / sortByDistance / city / cityLimit` |
-| `getPoiById(id, options?)`         | 地点 ID                                                              |
-| `reverseGeocode(input, options?)`  | `location`、`radiusMeters`、`includeExtensions`                      |
+| `getPoiById(id, options?)`         | 地点 ID                                                                          |
+| `reverseGeocode(input, options?)`  | `location`、`radiusMeters`、`includeExtensions`                                  |
 
-`keyword` 必须是字符串，可传空字符串；可选 `categories` 用于类别筛选。`options.signal` 取消当前等待。周边、关键词和 ID 查询可传 `options.premium: true` 使用高级 POI。限定关键词搜索城市时一起传入 `city` 和 `cityLimit: true`。这两项功能需要宿主接入对应的原生 SDK 补丁。每次只发一个请求，不定位、不自动翻页、不补查或缓存。page 是 1–100 的整数，pageSize 是 1–25；周边半径 0–50000 米，逆地理半径 0–3000 米。坐标系只接受 GCJ02 或省略，不转换 WGS84；距离排序必须显式给有效中心。
+`keyword` 必须是字符串，可传空字符串；可选 `categories` 用于类别筛选。`options.signal` 取消当前等待。周边、关键词和 ID 查询可传 `options.premium: true` 使用高级 POI。限定关键词搜索城市时一起传入 `city` 和 `cityLimit: true`。这两项功能需要宿主接入对应的原生 SDK 补丁。`options.premiumOnEmpty: true` 时，普通查询成功但结果为空才查询一次高级 POI；普通失败不重查，高级失败保留普通空结果。可通过 `onPremiumQuery({ operation, value, status }, signal)` 接回既有业务上报，库不访问 Portal 的上报接口；取消后不触发上报，上报失败不改变查询结果。未启用时仍只发一次请求。不自动定位、翻页或缓存。page 是 1–100 的整数，pageSize 是 1–25；周边半径 0–50000 米，逆地理半径 0–3000 米。坐标系只接受 GCJ02 或省略，不转换 WGS84；距离排序必须显式给有效中心。
 
 `PlaceQueryResult<T>` 为 `success(data) / cancelled / failed(error)`。保留空字符串、合法零值、部分坐标、缺失列表和空记录位置；成功空对象不被推断为不存在。真实服务的零半径效果仍需单独验证。
 

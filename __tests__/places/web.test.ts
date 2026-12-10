@@ -1,9 +1,5 @@
-import {
-  searchAround,
-  searchByKeyword,
-  getPoiById,
-  reverseGeocode,
-} from '@amap/places';
+import { reverseGeocode } from '@amap/geocoding';
+import { searchAround, searchByKeyword, getPoiById } from '@amap/places';
 jest.mock('@amap/places/executePlaceQuery', () =>
   jest.requireActual('@amap/places/executePlaceQuery.web'),
 );
