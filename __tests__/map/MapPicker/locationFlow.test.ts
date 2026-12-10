@@ -97,6 +97,7 @@ function setup(overrides: Partial<LocationPickerInput> = {}) {
       config.onSelectionChange?.(value);
       return true;
     }),
+    setCandidates: jest.fn(),
     loadCandidates: jest.fn((query) => query({ signal: controller.signal })),
   };
   jest.mocked(openMapPicker).mockImplementation((value) => {
@@ -187,7 +188,7 @@ test('手选列表后只在完成时按选中坐标查逆地理', async () => {
   });
   expect(getPoiById).not.toHaveBeenCalled();
 });
-test('拖图按中心逆地理、周边首笔追加；完成不重查', async () => {
+test('拖图不重载周边列表，只替换顶部一条地图选点；完成不重查', async () => {
   const s = setup();
   await s.ready();
   jest.mocked(reverseGeocode).mockClear();
@@ -200,14 +201,24 @@ test('拖图按中心逆地理、周边首笔追加；完成不重查', async ()
   expect(jest.mocked(reverseGeocode).mock.calls[0]?.[0].location).toEqual(
     dragged,
   );
-  const candidates = await jest
-    .mocked(s.controls.loadCandidates)
-    .mock.results.at(-1)?.value;
-  expect(candidates.data.items).toEqual([poi, next]);
-  await expect(s.complete()).resolves.toMatchObject({
-    data: { marker: { poi: next } },
+  expect(s.controls.loadCandidates).toHaveBeenCalledTimes(1);
+  expect(s.controls.setCandidates).toHaveBeenLastCalledWith({
+    items: [next, poi],
   });
-  expect(reverseGeocode).toHaveBeenCalledTimes(1);
+  const second = { ...next, id: 'drag-next', name: '东门' };
+  jest.mocked(searchAround).mockResolvedValueOnce({
+    status: 'success',
+    data: { items: [second] },
+  });
+  await s.config.onUserDragEnd?.(dragged, s.controls);
+  expect(s.controls.loadCandidates).toHaveBeenCalledTimes(1);
+  expect(s.controls.setCandidates).toHaveBeenLastCalledWith({
+    items: [second, poi],
+  });
+  await expect(s.complete()).resolves.toMatchObject({
+    data: { marker: { poi: second } },
+  });
+  expect(reverseGeocode).toHaveBeenCalledTimes(2);
 });
 test('重新定位复用纯定位、周边首选和逆地理流程', async () => {
   const s = setup();
@@ -274,4 +285,52 @@ test('取消地图不发完成时的逆地理请求', async () => {
   s.cancel();
   await expect(s.response).resolves.toEqual({ status: 'cancelled' });
   expect(reverseGeocode).not.toHaveBeenCalled();
+});
+
+test('拖图查询等待时不进入整表加载，手选后迟到结果也不写入列表', async () => {
+  const s = setup();
+  await s.ready();
+  let resolve!: (value: Awaited<ReturnType<typeof searchAround>>) => void;
+  jest.mocked(searchAround).mockReturnValueOnce(
+    new Promise((yes) => {
+      resolve = yes;
+    }),
+  );
+  const drag = s.config.onUserDragEnd?.(device, s.controls);
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(s.controls.loadCandidates).toHaveBeenCalledTimes(1);
+  expect(s.controls.setCandidates).not.toHaveBeenCalled();
+  s.select({ coordinates: device, place: { id: 'manual' } });
+  resolve({ status: 'success', data: { items: [poi] } });
+  await drag;
+  expect(s.controls.setCandidates).not.toHaveBeenCalled();
+  s.cancel();
+  await s.response;
+});
+
+test('重新定位重建周边列表，之后拖图不带入上一次地图选点', async () => {
+  const s = setup();
+  await s.ready();
+  const dragged = { ...poi, id: 'drag' };
+  jest
+    .mocked(searchAround)
+    .mockResolvedValueOnce({ status: 'success', data: { items: [dragged] } });
+  await s.config.onUserDragEnd?.(device, s.controls);
+  const relocated = { ...poi, id: 'relocated' };
+  jest
+    .mocked(searchAround)
+    .mockResolvedValueOnce({ status: 'success', data: { items: [relocated] } });
+  await s.config.onRequestRelocate?.(s.controls);
+  expect(s.controls.loadCandidates).toHaveBeenCalledTimes(2);
+  const next = { ...poi, id: 'new-drag' };
+  jest
+    .mocked(searchAround)
+    .mockResolvedValueOnce({ status: 'success', data: { items: [next] } });
+  await s.config.onUserDragEnd?.(device, s.controls);
+  expect(s.controls.setCandidates).toHaveBeenLastCalledWith({
+    items: [next, relocated],
+  });
+  s.cancel();
+  await s.response;
 });

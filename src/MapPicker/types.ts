@@ -56,6 +56,7 @@ export interface MapPickerControls extends Pick<
     selection: MapSelection | null,
     presentation?: MapPickerSelectionPresentation,
   ): boolean;
+  setCandidates(data: PlaceSearchPage): void;
   loadCandidates(
     query: MapPickerCandidateQuery,
   ): Promise<PlaceQueryResult<PlaceSearchPage>>;

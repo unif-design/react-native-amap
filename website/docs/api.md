@@ -16,7 +16,7 @@ sidebar_position: 2
 
 - 首次进入：纯定位，视野移到设备坐标；周边列表默认选中第一笔，按所选 POI 坐标逆地理一次。
 - 重新定位：重复首次进入流程。
-- 拖图：按拖图中心逆地理和查询周边，把首笔追加到候选并选中；完成复用该次逆地理结果。
+- 拖图：按拖图中心逆地理和查询周边，原周边列表保持显示，不进入骨架屏；首笔作为顶部唯一的地图选点，再次拖图替换这一条，首次/重新定位才重建周边列表。完成复用该次逆地理结果。
 - 手动勾选：更新选点和视野，完成时按最终 POI 坐标逆地理。
 - 预设位置、预选 ID、限定城市、范围检查和确认弹窗依输入执行。搜索防抖由 `debounceMs` 指定；限定城市时等城市解析后才能进入搜索。
 - `unmatchedOption` 只在显式配置后显示调用方提供的名称、地址与提示；选中后沿用当前地图坐标，不发完成补全请求。
@@ -58,7 +58,7 @@ sidebar_position: 2
 
 事件还包括 SDK 的 `onLoad / onCameraMove / onCameraIdle / onMapPress / onUserDragStart`，以及 `onUserDragEnd(center, controls)`、`onRequestRelocate(controls)`、`onSelectionChange(selection)`。移动视野不等于用户拖图；业务查询只由显式组合触发。
 
-`MapPickerControls` 提供 SDK 相机操作 `setCenter / moveCamera / setZoom / getCameraPosition`，以及 `updateDisplay / setQueryCenter / setSelection / loadCandidates / restoreCandidates / exitSearch`。`setSelection` 返回本次是否实际采用，`signal` 标识操作有效范围。候选与搜索各自取消，旧回调不能覆盖新选择；圈整体替换，地图实例保持。
+`MapPickerControls` 提供 SDK 相机操作 `setCenter / moveCamera / setZoom / getCameraPosition`，以及 `updateDisplay / setQueryCenter / setSelection / setCandidates / loadCandidates / restoreCandidates / exitSearch`。`setCandidates` 直接采用已取得的候选数据，不发起查询或显示加载骨架；`loadCandidates` 承接完整列表查询。`setSelection` 返回本次是否实际采用，`signal` 标识操作有效范围。候选与搜索各自取消，旧回调不能覆盖新选择；圈整体替换，地图实例保持。
 
 `MapPickerRow(props)` 供场景的附加候选行使用，同样保留选中、无障碍和点击交接；它不构造地点资料。相关类型包括 `MapPickerConfig / MapPickerProps / MapPickerControls / MapPickerResult / MapSelection / MapPickerSelectionPresentation / MapPickerRowProps` 及各输入、事件、搜索、面板与确认类型。
 
