@@ -1,4 +1,5 @@
 import type { PlaceQueryResult, PlaceSearchPage } from '../places';
+import { readErrorMessage } from '../errors/readErrorMessage';
 import { MAP_PICKER_MESSAGES } from './constants';
 import { snapshotValue } from './snapshotMapPickerInput';
 import type {
@@ -67,7 +68,7 @@ export function createCandidateLane(
           status: result.status,
           result: snapshotValue(result),
           ...(result.status === 'failed'
-            ? { message: MAP_PICKER_MESSAGES.query }
+            ? { message: result.error.message }
             : {}),
         };
         pending = false;
@@ -86,7 +87,10 @@ export function createCandidateLane(
         cancelCurrent = undefined;
         failedQuery = query;
         if (isActive()) {
-          receive({ status: 'exception', message: MAP_PICKER_MESSAGES.query });
+          receive({
+            status: 'exception',
+            message: readErrorMessage(error, MAP_PICKER_MESSAGES.query),
+          });
         }
         reject(error);
       };

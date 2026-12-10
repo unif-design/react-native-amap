@@ -20,9 +20,6 @@ export const makeStyles = (c: ColorTokens) =>
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: c.outline,
     },
-    rowSelected: {
-      backgroundColor: c.primaryContainerSubtle,
-    },
     rowIcon: {
       width: 38,
       height: 38,

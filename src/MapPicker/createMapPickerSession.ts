@@ -1,3 +1,4 @@
+import { readErrorMessage } from '../errors/readErrorMessage';
 import { createStore } from 'zustand/vanilla';
 import { toast } from '@unif/react-native-design';
 import type { MapViewRef } from 'expo-gaode-map';
@@ -123,6 +124,7 @@ export function createMapPickerSession(
   const localError = (message: string) => {
     if (isActive()) {
       store.setState({ localError: message });
+      toast({ position: 'top', message });
     }
   };
   // An already dispatched query still owns its original result while UI adoption is paused.
@@ -134,6 +136,13 @@ export function createMapPickerSession(
       pendingState = { ...pendingState, ...update };
     } else {
       store.setState(update);
+      const lane = update[store.getState().candidateSource];
+      if (
+        (lane?.status === 'failed' || lane?.status === 'exception') &&
+        lane.message !== undefined
+      ) {
+        toast({ position: 'top', message: lane.message });
+      }
     }
   }
   const scenarioLane = createCandidateLane(
@@ -149,19 +158,22 @@ export function createMapPickerSession(
     action: () => void | Promise<void>,
     current: () => boolean = isActive,
     message = MAP_PICKER_MESSAGES.operation,
+    onError?: (error: unknown) => void,
   ): void {
     if (!current()) {
       return;
     }
     try {
-      Promise.resolve(action()).catch(() => {
+      Promise.resolve(action()).catch((error: unknown) => {
         if (current()) {
-          localError(message);
+          if (onError) onError(error);
+          else localError(readErrorMessage(error, message));
         }
       });
-    } catch {
+    } catch (error) {
       if (current()) {
-        localError(message);
+        if (onError) onError(error);
+        else localError(readErrorMessage(error, message));
       }
     }
   }
@@ -433,11 +445,7 @@ export function createMapPickerSession(
       ) {
         const denied = locationResult.error.reason === 'permission_denied';
         store.setState({ locationPermissionDenied: denied });
-        localError(
-          denied
-            ? MAP_PICKER_MESSAGES.locationPermission
-            : MAP_PICKER_MESSAGES.location,
-        );
+        localError(locationResult.error.message);
       }
     }
     applyInitialDisplay();
@@ -584,15 +592,17 @@ export function createMapPickerSession(
               locationResult = snapshotValue(result);
               adoptInitialLocation();
             })
-            .catch(() => {
+            .catch((error: unknown) => {
               receiveState({ initialLocationPending: false });
               if (!initialLocationSuperseded)
-                localError(MAP_PICKER_MESSAGES.location);
+                localError(
+                  readErrorMessage(error, MAP_PICKER_MESSAGES.location),
+                );
             });
-        } catch {
+        } catch (error) {
           receiveState({ initialLocationPending: false });
           if (!initialLocationSuperseded)
-            localError(MAP_PICKER_MESSAGES.location);
+            localError(readErrorMessage(error, MAP_PICKER_MESSAGES.location));
         }
       }
     },
@@ -676,6 +686,12 @@ export function createMapPickerSession(
           observe(
             () => config.onUserDragEnd!(center, view),
             () => isActive() && lease.epoch === operationEpoch,
+            MAP_PICKER_MESSAGES.operation,
+            (error) =>
+              toast({
+                position: 'top',
+                message: readErrorMessage(error, MAP_PICKER_MESSAGES.operation),
+              }),
           );
         } catch {
           localError(MAP_PICKER_MESSAGES.operation);
@@ -798,11 +814,7 @@ export function createMapPickerSession(
             'reason' in error &&
             error.reason === 'permission_denied';
           store.setState({ locationPermissionDenied: denied });
-          localError(
-            denied
-              ? MAP_PICKER_MESSAGES.locationPermission
-              : MAP_PICKER_MESSAGES.operation,
-          );
+          localError(readErrorMessage(error, MAP_PICKER_MESSAGES.operation));
         }
       } finally {
         receiveState({ relocateBusy: false });

@@ -60,7 +60,7 @@ sidebar_position: 2
 
 `MapPickerControls` 提供 SDK 相机操作 `setCenter / moveCamera / setZoom / getCameraPosition`，以及 `updateDisplay / setQueryCenter / setSelection / setCandidates / loadCandidates / restoreCandidates / exitSearch`。`setCandidates` 直接采用已取得的候选数据，不发起查询或显示加载骨架；`loadCandidates` 承接完整列表查询。`setSelection` 返回本次是否实际采用，`signal` 标识操作有效范围。候选与搜索各自取消，旧回调不能覆盖新选择；圈整体替换，地图实例保持。
 
-`MapPickerRow(props)` 供场景的附加候选行使用，同样保留选中、无障碍和点击交接；它不构造地点资料。相关类型包括 `MapPickerConfig / MapPickerProps / MapPickerControls / MapPickerResult / MapSelection / MapPickerSelectionPresentation / MapPickerRowProps` 及各输入、事件、搜索、面板与确认类型。
+`MapPickerRow(props)` 供场景的附加候选行使用，同样保留选中、无障碍和点击交接；选中状态只在右侧显示勾选，不改变行背景色。它不构造地点资料。相关类型包括 `MapPickerConfig / MapPickerProps / MapPickerControls / MapPickerResult / MapSelection / MapPickerSelectionPresentation / MapPickerRowProps` 及各输入、事件、搜索、面板与确认类型。
 
 ## 定位
 
@@ -112,3 +112,5 @@ await openAmap({ action: 'home' }, { sourceApplication: '应用名称', signal }
 ## 宿主与初始化类型
 
 `configureAmapHost(host: AmapHost): void` 安装权限、键盘和外部 URL 依赖。`initializeGaode(keys: AmapKeys): void` 接收可选 `iosKey / androidKey`，只使用当前平台原值。`AmapPermissionAccess / AmapPermissionState / AmapKeyboardHost` 定义实际需要的宿主结构。详见[快速开始](./quick-start.md)。
+
+单次定位及地点查询失败时，SDK 的原始 message 或字符串错误原样返回；库自身校验和没有原始文案的失败沿用既有说明。MapPicker 的首次获取、候选查询及拖图错误通过 Toast 提示，列表保持原有空态与默认选项，不展示失败页或重试按钮。

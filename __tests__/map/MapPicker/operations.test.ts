@@ -287,7 +287,7 @@ test('callback error after its own accepted selection remains this operation err
     },
   });
   await session.requestRelocate();
-  expect(session.store.getState().localError).toBe('操作失败，请重试');
+  expect(session.store.getState().localError).toBe('secret');
 });
 
 test('display gesture patch preserves circle identity; ARGB integer validation is atomic', () => {

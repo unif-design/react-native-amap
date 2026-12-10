@@ -1,3 +1,4 @@
+import { Text } from 'react-native';
 import React, { createRef } from 'react';
 import {
   userEvent,
@@ -5,7 +6,7 @@ import {
   fireEvent,
   render,
 } from '@testing-library/react-native';
-import { ThemeProvider, lightColors } from '@unif/react-native-design';
+import { toast, ThemeProvider, lightColors } from '@unif/react-native-design';
 import { MapPicker } from '@amap/MapPicker';
 import type { MapPickerControls } from '@amap/MapPicker';
 import type { PlaceQueryResult, PlaceSearchPage } from '@amap/places';
@@ -17,11 +18,15 @@ import type { GetCurrentLocationResult } from '@amap/location';
 
 jest.mock('expo-gaode-map', () => require('./uiFixture'));
 jest.mock('@amap/location', () => ({ getCurrentLocation: jest.fn() }));
+jest.mock('@unif/react-native-design', () => ({
+  ...jest.requireActual('@unif/react-native-design'),
+  toast: jest.fn(),
+}));
 jest.mock('@amap/host/permissions', () => ({
   getPermissionAccess: jest.fn(),
 }));
 
-test('定位尚未完成时已返回候选照常可选，候选失败仍能显式重试', async () => {
+test('定位尚未完成时已返回候选照常可选，候选失败只显示 Toast', async () => {
   const location = deferred<GetCurrentLocationResult>();
   jest.mocked(getCurrentLocation).mockReturnValueOnce(location.promise);
   const ref = createRef<MapPickerControls>();
@@ -52,7 +57,8 @@ test('定位尚未完成时已返回候选照常可选，候选失败仍能显�
       error: { reason: 'unavailable', message: 'failed' },
     }));
   });
-  expect(page.getByRole('button', { name: '重试' })).toBeTruthy();
+  expect(page.queryByRole('button', { name: '重试' })).toBeNull();
+  expect(toast).toHaveBeenCalledWith({ position: 'top', message: 'failed' });
   await act(async () => location.resolve({ status: 'cancelled' }));
 });
 
@@ -86,7 +92,10 @@ test('定位权限拒绝提供系统设置入口，打开失败可再试且不�
         .setup()
         .press(page.getByRole('button', { name: '去系统设置开启定位权限' })),
   );
-  expect(page.getByText('无法打开系统设置，请稍后重试')).toBeTruthy();
+  expect(toast).toHaveBeenCalledWith({
+    position: 'top',
+    message: '无法打开系统设置，请稍后重试',
+  });
   await act(
     async () =>
       await userEvent
@@ -366,17 +375,8 @@ test('明确启用位置图层才显示蓝点，切换图层不替换选择或�
   expect(getCurrentLocation).not.toHaveBeenCalled();
 });
 
-test('失败面板的重试按钮实际重跑原查询，保留选点且不重新定位', async () => {
+test('候选失败保留默认点和附加选项，仅 Toast，不显示失败页或重试按钮', async () => {
   const ref = createRef<MapPickerControls>();
-  const retry = deferred<PlaceQueryResult<PlaceSearchPage>>();
-  const query = jest
-    .fn()
-    .mockResolvedValueOnce({
-      status: 'failed',
-      error: { reason: 'unavailable', message: 'service failed' },
-    })
-    .mockImplementationOnce(() => retry.promise);
-  const onResult = jest.fn();
   const page = await render(
     <ThemeProvider>
       <MapPicker
@@ -385,36 +385,27 @@ test('失败面板的重试按钮实际重跑原查询，保留选点且不重�
           coordinates: { latitude: 30, longitude: 120 },
           place: { name: '预选售点' },
         }}
-        onResult={onResult}
+        panel={{ renderAdditionalOptions: () => <Text>未找到匹配位置</Text> }}
+        onResult={jest.fn()}
       />
     </ThemeProvider>,
   );
   await act(async () => {
-    await ref.current!.loadCandidates(query);
+    await ref.current!.loadCandidates(async () => ({
+      status: 'failed',
+      error: { reason: 'unavailable', message: 'service failed' },
+    }));
   });
-  const button = page.getByRole('button', { name: '重试' });
-  await act(async () => {
-    await userEvent.setup().press(button);
-    await userEvent.setup().press(button);
-  });
-  expect(query).toHaveBeenCalledTimes(2);
-  expect(page.getAllByTestId(/map-poi-skeleton-row-/)).toHaveLength(4);
-  await act(async () =>
-    retry.resolve({
-      status: 'success',
-      data: {
-        items: [
-          { name: '重试返回地点', location: { latitude: 31, longitude: 121 } },
-        ],
-      },
-    }),
-  );
-  expect(page.getByText('重试返回地点')).toBeTruthy();
   expect(page.getByText('预选售点')).toBeTruthy();
+  expect(page.getByText('未找到匹配位置')).toBeTruthy();
+  expect(page.getByText('没有找到地点')).toBeTruthy();
+  expect(page.queryByText('service failed')).toBeNull();
   expect(page.queryByRole('button', { name: '重试' })).toBeNull();
+  expect(toast).toHaveBeenCalledWith({
+    position: 'top',
+    message: 'service failed',
+  });
   expect(getCurrentLocation).not.toHaveBeenCalled();
-  expect(sdkRef.setCenter).not.toHaveBeenCalled();
-  expect(onResult).not.toHaveBeenCalled();
 });
 
 test('搜索聚焦收起当前摘要，等待查询显示骨架，结果显示本页数量，退出恢复原选择', async () => {
