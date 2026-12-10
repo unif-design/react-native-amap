@@ -6,7 +6,6 @@ import {
 import React, { useEffect, useRef } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import {
-  Button,
   Empty,
   IconButton,
   Input,
@@ -63,7 +62,7 @@ export function MapPickerPanel({ session }: MapPickerContentProps) {
     emptyTitle = items === undefined ? '暂无列表数据' : '没有找到地点';
   if (lane.status === 'cancelled') emptyTitle = '查询已取消';
   if (lane.status === 'failed' || lane.status === 'exception')
-    emptyTitle = lane.message ?? '地点查询失败，请重试';
+    emptyTitle = '没有找到地点';
   return (
     <KeyboardViewport
       style={styles.panel}
@@ -129,13 +128,6 @@ export function MapPickerPanel({ session }: MapPickerContentProps) {
             />
           ) : null}
         </View>
-        {state.localError ? (
-          <View style={styles.error}>
-            <Text accessibilityRole="alert" style={styles.errorText}>
-              {state.localError}
-            </Text>
-          </View>
-        ) : null}
         <MapPickerLocationSettings session={session} />
         {state.candidateSource === 'search' && !loading && !!items?.length ? (
           <Text style={styles.label}>搜索结果 · {items.length} 个</Text>
@@ -177,15 +169,6 @@ export function MapPickerPanel({ session }: MapPickerContentProps) {
               {additionalOptions}
               <View style={styles.empty}>
                 <Empty title={emptyTitle} icon={LocationOutlined} />
-                {lane.status === 'failed' || lane.status === 'exception' ? (
-                  <Button
-                    label="重试"
-                    variant="secondary"
-                    size="sm"
-                    onPress={() => session.retryCandidates()}
-                    style={styles.retry}
-                  />
-                ) : null}
               </View>
             </>
           )}

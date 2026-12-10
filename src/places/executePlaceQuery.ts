@@ -51,7 +51,7 @@ export function executePlaceQuery<T>(
           },
         };
       });
-      finish(placeFailed('unavailable'));
+      finish(placeFailed('unavailable', error));
     }
     signal?.addEventListener('abort', cancel, { once: true });
     if (signal?.aborted) {

@@ -498,3 +498,20 @@ test('onLocation 内新请求与旧 signal 取消归属独立，已进入回调�
   expect(newer.setInterval(0)).toEqual({ status: 'requested' });
   newer.stop();
 });
+
+test.each([
+  new Error('定位失败：AMapLocationError 6'),
+  { message: '定位服务不可用' },
+  '原生定位超时',
+])('纯定位保留 SDK 原始失败说明 %p', async (error) => {
+  mockSdk.getCurrentLocation.mockRejectedValueOnce(error);
+  await expect(
+    location.getCurrentLocation({ includeAddress: false }),
+  ).resolves.toEqual({
+    status: 'failed',
+    error: {
+      reason: 'unavailable',
+      message: typeof error === 'string' ? error : error.message,
+    },
+  });
+});

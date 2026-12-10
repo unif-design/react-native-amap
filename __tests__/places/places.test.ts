@@ -58,7 +58,10 @@ test.each(entries)(
     );
     await expect(call()).resolves.toEqual({
       status: 'failed',
-      error: { reason: 'unavailable', message: '暂时无法查询地点' },
+      error: {
+        reason: 'unavailable',
+        message: 'not found PRIVATE_LOCATION_KEY',
+      },
     });
     expect(sdk).toHaveBeenCalledTimes(2);
     mockSdk.ExpoGaodeMapModule.isSDKInitialized.mockReturnValue(false);
@@ -406,3 +409,23 @@ test('查询取消后不发高级请求和上报', async () => {
   expect(mockSdk.searchNearby).toHaveBeenCalledTimes(1);
   expect(premiumReport).not.toHaveBeenCalled();
 });
+
+test.each(entries)(
+  '%s 保留 SDK 失败 message，包括原始对象和字符串',
+  async (_name, call, sdk) => {
+    for (const error of [
+      { message: 'AMap error 10001: INVALID_USER_KEY' },
+      '网络连接已中断',
+      new Error(''),
+    ]) {
+      sdk.mockRejectedValueOnce(error);
+      await expect(call()).resolves.toMatchObject({
+        status: 'failed',
+        error: {
+          reason: 'unavailable',
+          message: typeof error === 'string' ? error : error.message,
+        },
+      });
+    }
+  },
+);

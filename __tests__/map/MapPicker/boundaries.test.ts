@@ -197,7 +197,7 @@ test('定位权限拒绝可打开设置，忙碌或结束后不重复打开也�
   await session.requestRelocate();
   expect(session.store.getState()).toMatchObject({
     locationPermissionDenied: true,
-    localError: '定位权限已拒绝，请到系统设置开启',
+    localError: 'permission denied',
   });
   const settings = session.openLocationSettings();
   await session.openLocationSettings();

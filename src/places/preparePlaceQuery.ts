@@ -1,13 +1,20 @@
+import { readErrorMessage } from '../errors/readErrorMessage';
 import { PLACE_QUERY_ERROR_MESSAGES, PLACE_QUERY_LIMITS } from './constants';
 import type {
   PlaceInputRecord,
   PlaceQueryErrorReason,
   PlaceQueryFailed,
 } from './types';
-export function placeFailed(reason: PlaceQueryErrorReason): PlaceQueryFailed {
+export function placeFailed(
+  reason: PlaceQueryErrorReason,
+  error?: unknown,
+): PlaceQueryFailed {
   return {
     status: 'failed',
-    error: { reason, message: PLACE_QUERY_ERROR_MESSAGES[reason] },
+    error: {
+      reason,
+      message: readErrorMessage(error, PLACE_QUERY_ERROR_MESSAGES[reason]),
+    },
   };
 }
 export function record(value: unknown): PlaceInputRecord {

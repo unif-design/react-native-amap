@@ -58,7 +58,7 @@ export async function getCurrentLocation(
         );
       } catch (error) {
         diagnoseLocation('current', context, error);
-        finish(locationFailed('unavailable'));
+        finish(locationFailed('unavailable', error));
       }
     })();
   });

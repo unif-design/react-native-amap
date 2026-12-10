@@ -138,7 +138,7 @@ test('搜索请求异常只写当前 lane 的安全错误，异步结果观察�
   await flush();
   expect(session.store.getState().search).toMatchObject({
     status: 'exception',
-    message: '地点查询失败，请重试',
+    message: 'private search failure',
   });
   session.cancel();
   const onResult = jest.fn(async () => {

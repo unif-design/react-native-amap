@@ -204,11 +204,8 @@ export function MapPickerContent({ session }: MapPickerContentProps) {
               />
             </View>
           ) : null}
-          {!hasPanel && (state.localError || state.locationPermissionDenied) ? (
+          {!hasPanel && state.locationPermissionDenied ? (
             <View style={[styles.error, styles.mapError]}>
-              <Text accessibilityRole="alert" style={styles.errorText}>
-                {state.localError}
-              </Text>
               <MapPickerLocationSettings session={session} />
             </View>
           ) : null}

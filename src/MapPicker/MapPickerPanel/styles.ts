@@ -51,19 +51,11 @@ export const makeStyles = (c: ColorTokens) =>
       color: c.foregroundSubtle,
       paddingVertical: space[2],
     },
-    error: {
-      backgroundColor: c.errorContainer,
-      borderRadius: radius.md,
-      paddingHorizontal: space[2],
-      paddingVertical: space[1],
-    },
-    errorText: { color: c.error, fontSize: typography.xs },
     empty: {
       paddingVertical: 48,
       paddingHorizontal: space[4],
       alignItems: 'center',
     },
-    retry: { marginTop: space[3], alignSelf: 'center' },
     skeletonRow: {
       flexDirection: 'row',
       alignItems: 'center',

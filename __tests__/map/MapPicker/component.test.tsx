@@ -8,7 +8,7 @@ import {
   userEvent,
   within,
 } from '@testing-library/react-native';
-import { ThemeProvider } from '@unif/react-native-design';
+import { toast, ThemeProvider } from '@unif/react-native-design';
 import { deferred } from './runtimeFixtures';
 import { MapPicker, MapPickerHost, openMapPicker } from '@amap/MapPicker';
 import type { MapPickerControls } from '@amap/MapPicker';
@@ -17,6 +17,10 @@ import { sdkMap, sdkRef, sdkMapMount, sdkCircleMount } from './uiFixture';
 
 jest.mock('expo-gaode-map', () => require('./uiFixture'));
 jest.mock('@amap/location', () => ({ getCurrentLocation: jest.fn() }));
+jest.mock('@unif/react-native-design', () => ({
+  ...jest.requireActual('@unif/react-native-design'),
+  toast: jest.fn(),
+}));
 
 const selection = {
   coordinates: { latitude: 30, longitude: 120 },
@@ -272,7 +276,10 @@ test.each(['cancelled', 'failed'] as const)(
     expect(tree.getByText('已有选择')).toBeTruthy();
     expect(tree.getByTestId('sdk-map').props.scrollGesturesEnabled).toBe(true);
     if (status === 'failed')
-      expect(tree.getByText('获取位置失败，请重试')).toBeTruthy();
+      expect(toast).toHaveBeenCalledWith({
+        position: 'top',
+        message: '外部错误',
+      });
   },
 );
 
@@ -333,7 +340,7 @@ test('缺坐标与重复ID完整展示；实际行选择资料、评分距离楼
     tree.getByRole('button', { name: /地点乙/ }).props.accessibilityState
       .selected,
   ).toBe(false);
-  expect(tree.getByText('操作失败，请重试')).toBeTruthy();
+  expect(toast).toHaveBeenCalled();
 });
 
 test('真实搜索输入切换、清空、退出恢复，不自动查询；panel隐藏仍可搜索', async () => {
@@ -399,7 +406,7 @@ test('缩放读取实际视野再钳制，缺 zoom 不猜值；原事件与真�
   await userEvent.setup().press(tree.getByRole('button', { name: '缩小' }));
   await flush();
   expect(sdkRef.setZoom).toHaveBeenCalledTimes(1);
-  expect(tree.getByText('操作失败，请重试')).toBeTruthy();
+  expect(toast).toHaveBeenCalled();
   const event = { nativeEvent: { latitude: 4, longitude: 5 } };
   await fireEvent(tree.getByTestId('sdk-map'), 'cameraIdle', event);
   await fireEvent(tree.getByTestId('sdk-map'), 'mapPress', event);
@@ -617,7 +624,12 @@ test('真正的空列表、未取得列表、查询失败、取消与初始未�
       error: { reason: 'unavailable', message: 'raw private error' },
     }));
   });
-  expect(tree.getByText('地点查询失败，请重试')).toBeTruthy();
+  expect(tree.queryByText('地点查询失败，请重试')).toBeNull();
+  expect(tree.getByText('没有找到地点')).toBeTruthy();
+  expect(toast).toHaveBeenCalledWith({
+    position: 'top',
+    message: 'raw private error',
+  });
   await act(async () => {
     await ref.current!.loadCandidates(async () => ({ status: 'cancelled' }));
   });
@@ -642,7 +654,7 @@ test('定位同步异常和异步拒绝均结束 busy，仍能完成已有选择
     );
     await flush();
     expect(tree.queryByText('正在定位')).toBeNull();
-    expect(tree.getByText('获取位置失败，请重试')).toBeTruthy();
+    expect(toast).toHaveBeenCalledWith({ position: 'top', message: 'private' });
     await userEvent.setup().press(tree.getByRole('button', { name: '完成' }));
     await flush();
     expect(result).toHaveBeenCalledWith({ status: 'success', selection });

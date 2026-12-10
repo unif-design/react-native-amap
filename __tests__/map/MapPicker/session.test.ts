@@ -142,7 +142,7 @@ test('仅更新查询中心不隐藏仍有效的初始定位权限错误', async
   expect(session.store.getState()).toMatchObject({
     queryCenter: b,
     locationPermissionDenied: true,
-    localError: '定位权限已拒绝，请到系统设置开启',
+    localError: '定位权限失败',
   });
 });
 

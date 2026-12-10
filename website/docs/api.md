@@ -112,3 +112,5 @@ await openAmap({ action: 'home' }, { sourceApplication: '应用名称', signal }
 ## 宿主与初始化类型
 
 `configureAmapHost(host: AmapHost): void` 安装权限、键盘和外部 URL 依赖。`initializeGaode(keys: AmapKeys): void` 接收可选 `iosKey / androidKey`，只使用当前平台原值。`AmapPermissionAccess / AmapPermissionState / AmapKeyboardHost` 定义实际需要的宿主结构。详见[快速开始](./quick-start.md)。
+
+单次定位及地点查询失败时，SDK 的原始 message 或字符串错误原样返回；库自身校验和没有原始文案的失败沿用既有说明。MapPicker 的首次获取、候选查询及拖图错误通过 Toast 提示，列表保持原有空态与默认选项，不展示失败页或重试按钮。

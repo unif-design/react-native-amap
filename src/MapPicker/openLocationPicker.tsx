@@ -155,7 +155,7 @@ export async function openLocationPicker(
         return;
       }
       if (result.status === 'failed') {
-        throw new Error('地址查询失败');
+        throw result.error;
       }
       geocode = result.data;
       searchCity = geocode.addressComponent?.city;
@@ -466,7 +466,7 @@ export async function openLocationPicker(
         return;
       }
       if (result.status === 'failed') {
-        throw new Error('地址查询失败');
+        throw result.error;
       }
       if (result.status === 'success') {
         await selectNearby(controls, center, revision, result.data);

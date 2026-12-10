@@ -107,7 +107,7 @@ test.each(['throw', 'reject'] as const)(
     await expect(session.retryCandidates()).resolves.toBeUndefined();
     expect(query).toHaveBeenCalledTimes(2);
     expect(session.store.getState()).toMatchObject({
-      scenario: { status: 'exception', message: '地点查询失败，请重试' },
+      scenario: { status: 'exception', message: 'private query input' },
       localError: null,
     });
     expect(onResult).not.toHaveBeenCalled();

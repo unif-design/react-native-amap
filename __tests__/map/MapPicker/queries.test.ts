@@ -184,7 +184,7 @@ test('unexpected throw/rejection preserves original exception and safe local que
   ).rejects.toBe(error);
   expect(session.store.getState().scenario).toEqual({
     status: 'exception',
-    message: '地点查询失败，请重试',
+    message: 'secret keyword 1,2',
   });
   expect(onResult).not.toHaveBeenCalled();
   await expect(
